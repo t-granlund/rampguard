@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RampGuard — Spend Smarter. Audit Cleaner.</title>
+  <meta name="description" content="Finance compliance and spend intelligence for multi-tenant operations. Receipt ingestion, policy enforcement, and budget alerts — all as code.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #030305;
+      --surface: rgba(255,255,255,0.03);
+      --surface-hover: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.06);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-1: #06b6d4;
+      --accent-2: #4f46e5;
+      --accent-glow: rgba(6, 182, 212, 0.25);
+      --gradient-text: linear-gradient(135deg, #22d3ee, #6366f1);
+      --orb-1: radial-gradient(circle, rgba(6,182,212,0.15), transparent 70%);
+      --orb-2: radial-gradient(circle, rgba(79,70,229,0.12), transparent 70%);
+      --glass-bg: rgba(3, 3, 5, 0.65);
+      --glass-border: rgba(255,255,255,0.06);
+      --kw: #c084fc;
+      --str: #86efac;
+      --cmt: #6b7280;
+      --dec: #fcd34d;
+      --type: #93c5fd;
+      --num: #f472b6;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Skip link */
+    .skip-link {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      padding: 0.75rem 1.25rem;
+      background: var(--bg);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.875rem;
+      border: 1px solid var(--border);
+      border-radius: 0 0 0.5rem 0;
+      transform: translateY(-100%);
+      transition: transform 0.2s ease;
+    }
+    .skip-link:focus {
+      transform: translateY(0);
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
+
+    /* Aurora orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform;
+      filter: blur(60px);
+      z-index: 0;
+    }
+    .orb-1 {
+      width: 600px;
+      height: 600px;
+      top: -200px;
+      left: -100px;
+      background: var(--orb-1);
+      animation: drift-1 20s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 500px;
+      height: 500px;
+      top: 300px;
+      right: -150px;
+      background: var(--orb-2);
+      animation: drift-2 25s ease-in-out infinite alternate;
+    }
+    .orb-3 {
+      width: 400px;
+      height: 400px;
+      bottom: -100px;
+      left: 30%;
+      background: var(--orb-1);
+      animation: drift-3 22s ease-in-out infinite alternate;
+    }
+    @keyframes drift-1 {
+      from { transform: translate(0, 0); }
+      to { transform: translate(80px, 60px); }
+    }
+    @keyframes drift-2 {
+      from { transform: translate(0, 0); }
+      to { transform: translate(-60px, 80px); }
+    }
+    @keyframes drift-3 {
+      from { transform: translate(0, 0); }
+      to { transform: translate(50px, -40px); }
+    }
+
+    /* Noise overlay */
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.02;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    /* Nav */
+    .nav-wrapper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      height: 4rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 800;
+      font-size: 1.125rem;
+      color: var(--text-primary);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-brand-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-1);
+      display: inline-block;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      list-style: none;
+    }
+    .nav-links a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.25rem 0.875rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-links a:hover {
+      color: var(--text-primary);
+      background: var(--surface);
+    }
+    .nav-links a:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.5rem 1.25rem;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-decoration: none;
+      border-radius: 0.625rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 20px var(--accent-glow);
+      white-space: nowrap;
+    }
+    .nav-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+    .nav-cta:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
+
+    /* Main content layout */
+    main {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 8rem 1.5rem 4rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.375rem 1rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+    .badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-1);
+    }
+    .hero h1 {
+      font-size: clamp(3rem, 8vw, 6.5rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1.25rem;
+    }
+    .hero-subtitle {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.6;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 3.5rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0.75rem 1.75rem;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      border-radius: 0.625rem;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+    }
+    .btn:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 36px var(--accent-glow);
+    }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.5rem 1rem;
+      text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .stat-value {
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 800;
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.2;
+      margin-bottom: 0.375rem;
+    }
+    .stat-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Section styling */
+    .section {
+      padding: 5rem 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-1);
+      margin-bottom: 0.75rem;
+    }
+    .section-label::before {
+      content: '';
+      width: 24px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      border-radius: 1px;
+    }
+    .section h2 {
+      font-size: clamp(1.75rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 2.5rem;
+      line-height: 1.2;
+    }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+    .feature-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.75rem 1.5rem 1.5rem;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      border-radius: 1rem 1rem 0 0;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    }
+    .feature-card h3 {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+    .feature-card p {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Code demo */
+    .code-section {
+      padding: 5rem 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .terminal {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      overflow: hidden;
+      max-width: 720px;
+      margin: 0 auto;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .terminal-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+    .terminal-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .terminal-dot.red { background: #ef4444; }
+    .terminal-dot.yellow { background: #eab308; }
+    .terminal-dot.green { background: #22c55e; }
+    .terminal-title {
+      margin-left: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .terminal-body {
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+    }
+    .terminal-body pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8125rem;
+      line-height: 1.7;
+      color: var(--text-primary);
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .kw { color: var(--kw); }
+    .str { color: var(--str); }
+    .cmt { color: var(--cmt); }
+    .dec { color: var(--dec); }
+    .typ { color: var(--typ); }
+    .num { color: var(--num); }
+
+    /* CTA */
+    .cta-section {
+      position: relative;
+      padding: 6rem 1.5rem;
+      text-align: center;
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 1.5rem;
+    }
+    .cta-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(6,182,212,0.12), transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .cta-content {
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .cta-section h2 {
+      font-size: clamp(1.75rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+      line-height: 1.2;
+    }
+    .cta-section p {
+      color: var(--text-secondary);
+      font-size: 1.0625rem;
+      margin-bottom: 2rem;
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .footer-left {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.25rem 0.75rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      transition: color 0.2s, background 0.2s;
+    }
+    .footer-links a:hover {
+      color: var(--text-primary);
+      background: var(--surface);
+    }
+    .footer-links a:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: 2px;
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .orb {
+        animation: none !important;
+      }
+      .stat-card:hover,
+      .feature-card:hover {
+        transform: none !important;
+      }
+      .btn:hover,
+      .nav-cta:hover {
+        transform: none !important;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding-top: 7rem;
+      }
+      .nav {
+        height: auto;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+      }
+      .nav-links {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+      }
+      footer {
+        flex-direction: column;
+        text-align: center;
+      }
+      .footer-links {
+        justify-content: center;
+      }
+    }
+    @media (max-width: 480px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-actions {
+        flex-direction: column;
+        width: 100%;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <div class="orb orb-1" aria-hidden="true"></div>
+  <div class="orb orb-2" aria-hidden="true"></div>
+  <div class="orb orb-3" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+
+  <div class="nav-wrapper">
+    <nav class="nav" aria-label="Primary">
+      <a href="#" class="nav-brand">
+        <span>RampGuard</span>
+        <span class="nav-brand-dot" aria-hidden="true"></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#demo">Demo</a></li>
+        <li><a href="#docs">Docs</a></li>
+      </ul>
+      <a href="#cta" class="nav-cta">Get Started</a>
+    </nav>
+  </div>
+
+  <main>
+    <section class="hero" id="main">
+      <div class="badge">TenantFleet Ecosystem / Mind</div>
+      <h1>Spend Smarter. Audit Cleaner.</h1>
+      <p class="hero-subtitle">Finance compliance and spend intelligence for multi-tenant operations. Receipt ingestion, policy enforcement, and budget alerts — all as code.</p>
+      <div class="hero-actions">
+        <a href="https://github.com/tenantfleet/rampguard" class="btn btn-primary">Clone on GitHub</a>
+        <a href="#docs" class="btn btn-ghost">Read the Docs</a>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value">&#x221E;</div>
+          <div class="stat-label">Receipts Processed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">100%</div>
+          <div class="stat-label">Compliance Checks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">30%+</div>
+          <div class="stat-label">Cost Savings</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">6</div>
+          <div class="stat-label">Integrations</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-heading">
+      <div class="section-label">What RampGuard Delivers</div>
+      <h2 id="features-heading">Finance ops at the speed of code</h2>
+      <div class="features-grid">
+        <article class="feature-card">
+          <h3>Receipt Ingestion</h3>
+          <p>Auto-parse receipts from email, Slack, and uploaded images with vendor and amount extraction.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Policy Enforcement</h3>
+          <p>Configurable spend policies by persona, brand, and cost center with real-time rejection.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Budget Alerts</h3>
+          <p>Per-tenant and per-brand budget tracking with threshold alerts before overspend.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Compliance Snapshots</h3>
+          <p>Point-in-time compliance reports for auditors with immutable audit trails.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Multi-Tenant Cost Allocation</h3>
+          <p>Map cloud and SaaS spend back to brands, portfolios, and environments.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Audit Trail</h3>
+          <p>Every financial event recorded with user attribution, timestamp, and policy context.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="code-section" id="demo" aria-labelledby="demo-heading">
+      <div class="section-label">Pydantic Finance Model</div>
+      <h2 id="demo-heading" style="margin-bottom:2rem;">Policy as code</h2>
+      <div class="terminal">
+        <div class="terminal-header">
+          <span class="terminal-dot red" aria-hidden="true"></span>
+          <span class="terminal-dot yellow" aria-hidden="true"></span>
+          <span class="terminal-dot green" aria-hidden="true"></span>
+          <span class="terminal-title">expense_policy.py</span>
+        </div>
+        <div class="terminal-body">
+          <pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, Field
+<span class="kw">from</span> decimal <span class="kw">import</span> Decimal
+<span class="kw">from</span> datetime <span class="kw">import</span> date
+
+<span class="kw">class</span> <span class="typ">ExpensePolicy</span>(<span class="typ">BaseModel</span>):
+    brand_id: <span class="typ">str</span>
+    cost_center: <span class="typ">str</span>
+    max_amount: <span class="typ">Decimal</span> = <span class="typ">Field</span>(..., gt=<span class="num">0</span>)
+    allowed_vendors: <span class="typ">list</span>[<span class="typ">str</span>]
+    require_approval_above: <span class="typ">Decimal</span>
+
+    <span class="kw">def</span> <span class="typ">validate_receipt</span>(<span class="typ">self</span>, receipt: <span class="typ">Receipt</span>) -> <span class="typ">Approval</span>:
+        <span class="kw">if</span> receipt.amount > <span class="typ">self</span>.max_amount:
+            <span class="kw">return</span> <span class="typ">Approval</span>.DENIED
+        <span class="kw">return</span> <span class="typ">Approval</span>.APPROVED</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section" id="cta" aria-labelledby="cta-heading">
+      <div class="cta-content">
+        <h2 id="cta-heading">Finance ops at the speed of code.</h2>
+        <p>Replace spreadsheet-based expense tracking with policy-as-code. Deploy RampGuard in minutes.</p>
+        <a href="https://github.com/tenantfleet/rampguard" class="btn btn-primary">Clone on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-left">&#169; 2026 RampGuard — Part of the TenantFleet ecosystem</div>
+    <ul class="footer-links" aria-label="TenantFleet ecosystem">
+      <li><a href="https://github.com/tenantfleet/entragroups">EntraGroups</a></li>
+      <li><a href="https://github.com/tenantfleet/tenantforge">TenantForge</a></li>
+      <li><a href="https://github.com/tenantfleet/dnsguard">DNSGuard</a></li>
+      <li><a href="https://github.com/tenantfleet/sharepointagent">SharePointAgent</a></li>
+    </ul>
+  </footer>
+</body>
+</html>
